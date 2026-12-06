@@ -1333,6 +1333,8 @@ async function route() {
 /* ---------- boot ---------- */
 (async function boot() {
   $('#year').textContent = new Date().getFullYear();
+  const tbInner = document.querySelector('.topbar-inner');
+  if (tbInner) tbInner.scrollLeft = 0;
   const header = $('#siteHeader');
   window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
   $('#menuBtn').addEventListener('click', () => {
