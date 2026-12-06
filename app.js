@@ -552,7 +552,9 @@ async function renderRateBlock(n) {
   const wrap = $('#rateWrap');
   if (!wrap) return;
   const [r, comments] = await Promise.all([loadRatings(n.id), loadComments(n.id)]);
-  wrap.innerHTML = `
+  const live = $('#rateWrap');
+  if (!live) return;
+  live.innerHTML = `
     <div class="section-head"><div><span class="eyebrow">رأي الزوار</span><h2>التقييمات والتعليقات</h2></div></div>
     <div class="rate-grid">
       <div class="rate-card">
