@@ -544,7 +544,7 @@ main{min-height:60vh}
   max-width:var(--container); margin:0 auto; padding:0 14px;
   display:flex; align-items:center; gap:6px; height:46px;
   overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -ms-overflow-style:none;
-  scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x proximity; scroll-padding-inline:10px; -webkit-overflow-scrolling:touch;
 }
 .topbar-inner::-webkit-scrollbar{display:none}
 .tb-chip{
