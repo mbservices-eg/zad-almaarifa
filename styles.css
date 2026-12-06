@@ -412,8 +412,10 @@ main{min-height:60vh}
 .muted{color:var(--muted)}
 .center{text-align:center}
 .mt-8{margin-top:8px}.mt-16{margin-top:16px}.mt-24{margin-top:24px}.mt-32{margin-top:32px}
-.reveal{opacity:0; transform:translateY(16px); transition:opacity .6s ease, transform .6s ease}
+.reveal{animation:fadeUp .55s cubic-bezier(.2,.7,.3,1) both}
 .reveal.in{opacity:1; transform:none}
+@keyframes fadeUp{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion: reduce){.reveal{animation:none!important}}
 .skeleton{background:linear-gradient(90deg,#F1EDE2 25%,#F8F5EC 50%,#F1EDE2 75%); background-size:200% 100%; animation:shimmer 1.3s infinite; border-radius:12px}
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 .spinner{width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; animation:spin .7s linear infinite; display:inline-block}
@@ -454,7 +456,7 @@ main{min-height:60vh}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important; transition-duration:.01ms!important}
-  .reveal{opacity:1; transform:none}
+  .reveal{animation:none}
 }
 
 /* ===== v2 additions ===== */
