@@ -391,6 +391,8 @@ main{min-height:60vh}
 .toast.error{background:#5A1A15; border-color:rgba(255,255,255,.15)}
 @keyframes toastIn{from{opacity:0; transform:translateY(12px)}to{opacity:1; transform:none}}
 .modal-root{position:fixed; inset:0; z-index:300; display:grid; place-items:center; padding:20px; background:rgba(4,36,27,.62)}
+.modal-root:empty{display:none}
+.modal-root[hidden]{display:none}
 .modal{background:#fff; border-radius:22px; padding:30px; max-width:460px; width:100%; box-shadow:var(--shadow-lg); animation:modalIn .25s ease}
 @keyframes modalIn{from{opacity:0; transform:scale(.97)}to{opacity:1; transform:none}}
 .modal h3{font-size:1.25rem; margin-bottom:8px; color:var(--emerald-900)}
