@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>زاد المعرفة | مذكرات تعليمية مجانية</title>
+<meta name="description" content="زاد المعرفة — منصة مذكرات تعليمية مجانية. شارك مذكراتك، وتصدّق بعلمك." />
+<meta property="og:title" content="زاد المعرفة | مذكرات تعليمية مجانية" />
+<meta property="og:description" content="منصة مذكرات تعليمية مجانية… صدقة علم." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B4A37'/%3E%3Cpath d='M32 24c-4-3-9-4-13-3v18c4-1 9 0 13 3 4-3 9-4 13-3V21c-4-1-9 0-13 3z' fill='%23FBF9F3'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<a class="skip" href="#app">تخطَّ إلى المحتوى</a>
+
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a class="brand" href="#/" aria-label="زاد المعرفة — الرئيسية">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" role="img">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#0E5C45"/><stop offset="1" stop-color="#07382A"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#bg)"/>
+          <g stroke="#E4C97E" stroke-width="1.8" fill="none" opacity=".45">
+            <rect x="17" y="17" width="30" height="30" rx="4"/>
+            <rect x="17" y="17" width="30" height="30" rx="4" transform="rotate(45 32 32)"/>
+          </g>
+          <path d="M32 24c-4-3-9-4-13-3v18c4-1 9 0 13 3 4-3 9-4 13-3V21c-4-1-9 0-13 3z" fill="#FBF9F3"/>
+          <path d="M32 24.5v17.8" stroke="#0B4A37" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">زاد المعرفة</span>
+        <span class="brand-sub">مذكرات تعليمية مجانية… صدقة علم</span>
+      </span>
+    </a>
+
+    <nav class="nav" id="mainNav">
+      <a href="#/" data-nav="home">الرئيسية</a>
+      <a href="#/browse" data-nav="browse">المذكرات</a>
+      <a href="#/upload" data-nav="upload">ارفع مذكرتك</a>
+      <a href="#/my" data-nav="my">مذكراتي</a>
+      <a href="#/admin" data-nav="admin" class="nav-admin" hidden>لوحة الإدارة</a>
+    </nav>
+
+    <div class="header-actions" id="headerActions">
+      <a class="btn btn-ghost btn-sm" href="#/login">دخول</a>
+      <a class="btn btn-gold btn-sm" href="#/signup">حساب جديد</a>
+    </div>
+
+    <button class="menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark small" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="17" fill="#0B4A37"/><path d="M32 24c-4-3-9-4-13-3v18c4-1 9 0 13 3 4-3 9-4 13-3V21c-4-1-9 0-13 3z" fill="#FBF9F3"/></svg>
+      </span>
+      <div>
+        <strong>زاد المعرفة</strong>
+        <p>منصة مذكرات تعليمية مجانية — كل مذكرة تُراجع قبل النشر، والعلم صدقة.</p>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="#/browse">تصفح المذكرات</a>
+      <a href="#/upload">ارفع مذكرتك</a>
+      <a href="#/login">تسجيل الدخول</a>
+    </div>
+    <div class="footer-note">© <span id="year"></span> زاد المعرفة — مجاني بالكامل، بدون إعلانات.</div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<div class="modal-root" id="modalRoot" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
