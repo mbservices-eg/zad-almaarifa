@@ -1099,13 +1099,12 @@ function viewStaticPage(slug) {
 }
 
 /* ---------- reveal ---------- */
-let observer;
 function reveal() {
-  if (observer) observer.disconnect();
-  observer = new IntersectionObserver((entries) => {
-    entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); observer.unobserve(en.target); } });
-  }, { threshold: 0.08 });
-  $$('.reveal').forEach((el, i) => { el.style.transitionDelay = `${Math.min(i * 40, 240)}ms`; observer.observe(el); });
+  /* الظهور بالأنيميشن CSS فقط: مفيش أي حالة تخلي المحتوى مخفي لو الجافاسكريبت اتأخر */
+  $$('.reveal').forEach((el, i) => {
+    if (!el.style.animationDelay) el.style.animationDelay = `${Math.min(i * 45, 270)}ms`;
+    el.classList.add('in');
+  });
 }
 
 /* ---------- router ---------- */
