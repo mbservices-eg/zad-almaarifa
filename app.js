@@ -45,6 +45,15 @@ const STAGES = [
   { name: 'ملفات إدارية', grades: GRADES.slice(17), icon: '▤' }
 ];
 
+const STAGE_MAP = {
+  kg: { label: 'كي جي', grades: ['كي جي 1', 'كي جي 2'] },
+  primary: { label: 'المرحلة الابتدائية', grades: GRADES.slice(2, 8) },
+  prep: { label: 'المرحلة الإعدادية', grades: GRADES.slice(8, 11) },
+  secondary: { label: 'المرحلة الثانوية', grades: GRADES.slice(11, 14) },
+  foundation: { label: 'ملفات التأسيس', grades: GRADES.slice(14, 17) },
+  admin: { label: 'ملفات إدارية', grades: GRADES.slice(17) }
+};
+
 const SUBJECT_ICON = {
   'اللغة العربية': 'ع', 'اللغة الإنجليزية': 'E', 'الرياضيات': '∑', 'العلوم': '⚗',
   'الدراسات الاجتماعية': '🌍', 'التربية الدينية': '☾', 'الحاسب الآلي': '⌘',
@@ -123,10 +132,11 @@ function sanitizeSearch(q) {
   return String(q || '').replace(/[,()*%\\]/g, ' ').trim();
 }
 async function fetchNotes(opts = {}) {
-  const { q = '', subject = '', grade = '', term = '', sort = 'new', limit = 60 } = opts;
+  const { q = '', subject = '', grade = '', term = '', stage = '', sort = 'new', limit = 60 } = opts;
   let query = sb.from('zad_notes').select('*').eq('status', 'approved');
   if (subject) query = query.eq('subject', subject);
   if (grade) query = query.eq('grade', grade);
+  if (!grade && stage && STAGE_MAP[stage]) query = query.in('grade', STAGE_MAP[stage].grades);
   if (term) query = query.eq('term', term);
   const s = sanitizeSearch(q);
   if (s) query = query.or(`title.ilike.%${s}%,description.ilike.%${s}%`);
@@ -319,6 +329,7 @@ async function viewHome() {
     const p = new URLSearchParams();
     if (f.grade.value) p.set('grade', f.grade.value);
     if (f.term.value) p.set('term', f.term.value);
+    if (f.stage && f.stage.value) p.set('stage', f.stage.value);
     if (f.subject.value) p.set('subject', f.subject.value);
     location.hash = '#/browse' + (p.toString() ? '?' + p.toString() : '');
   });
@@ -373,14 +384,17 @@ async function viewBrowse(params) {
   const subject = params.get('subject') || '';
   const grade = params.get('grade') || '';
   const term = params.get('term') || '';
+  const stage = params.get('stage') || '';
   const sort = params.get('sort') || 'new';
   $('#app').innerHTML = `
     <section class="section">
       <div class="container">
         <div class="section-head">
-          <div><span class="eyebrow">المكتبة</span><h2>تصفح المذكرات</h2><p>ابحث بالمادة أو الصف أو باسم المذكرة.</p></div>
+          <div><span class="eyebrow">المكتبة</span><h2>${stage && STAGE_MAP[stage] ? STAGE_MAP[stage].label : 'تصفح المذكرات'}</h2><p>ابحث بالمادة أو الصف أو باسم المذكرة.</p></div>
         </div>
+        ${stage && STAGE_MAP[stage] ? `<div class="stage-banner"><span>المرحلة: <b>${esc(STAGE_MAP[stage].label)}</b></span><a href="#/browse">عرض كل المراحل</a></div>` : ''}
         <form class="filters" id="filterForm">
+          ${stage ? `<input type="hidden" name="stage" value="${esc(stage)}" />` : ''}
           <div class="field grow">
             <label for="fq">بحث</label>
             <input class="input" id="fq" name="q" type="search" value="${esc(q)}" placeholder="اسم المذكرة أو كلمة في الوصف" />
@@ -426,7 +440,7 @@ async function viewBrowse(params) {
   });
 
   try {
-    const notes = await fetchNotes({ q, subject, grade, term, sort, limit: 60 });
+    const notes = await fetchNotes({ q, subject, grade, term, stage, sort, limit: 60 });
     $('#resultCount').textContent = notes.length ? `${num(notes.length)} مذكرة` : 'لا نتائج';
     $('#browseGrid').innerHTML = notes.length
       ? notes.map(noteCard).join('')
