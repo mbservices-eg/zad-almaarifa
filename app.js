@@ -500,6 +500,7 @@ async function viewNote(id) {
         </div>
       </div>
     </section>
+    <section class="section-tight"><div class="container" id="rateWrap"></div></section>
     <section class="section-tight"><div class="container" id="relatedWrap"></div></section>`;
 
   const openBtn = $('#openNote');
@@ -521,6 +522,90 @@ async function viewNote(id) {
       reveal();
     }
   } catch {}
+
+  renderRateBlock(n);
+}
+
+/* ---------- ratings & comments ---------- */
+async function loadRatings(noteId) {
+  const out = { avg: 0, count: 0, mine: 0 };
+  try {
+    const { data } = await sb.from('zad_note_ratings').select('*').eq('note_id', noteId);
+    const rows = data || [];
+    out.count = rows.length;
+    if (rows.length) out.avg = Math.round((rows.reduce((t, r) => t + r.stars, 0) / rows.length) * 10) / 10;
+    if (state.session) {
+      const mine = rows.find((r) => r.user_id === state.session.user.id);
+      if (mine) out.mine = mine.stars;
+    }
+  } catch {}
+  return out;
+}
+
+function starsMarkup(value, size) {
+  let out = '';
+  for (let i = 1; i <= 5; i++) out += `<span class="${i <= Math.round(value) ? 'on' : ''}">★</span>`;
+  return `<span class="stars ${size || ''}">${out}</span>`;
+}
+
+async function renderRateBlock(n) {
+  const wrap = $('#rateWrap');
+  if (!wrap) return;
+  const [r, comments] = await Promise.all([loadRatings(n.id), loadComments(n.id)]);
+  wrap.innerHTML = `
+    <div class="section-head"><div><span class="eyebrow">رأي الزوار</span><h2>التقييمات والتعليقات</h2></div></div>
+    <div class="rate-grid">
+      <div class="rate-card">
+        <div class="rate-score">
+          <b>${r.count ? r.avg : '—'}</b>
+          ${starsMarkup(r.avg)}
+          <span>${r.count ? r.count + ' تقييم' : 'لسه مفيش تقييمات'}</span>
+        </div>
+        <div class="rate-action">
+          <p>${state.session ? (r.mine ? 'تقييمك: ' + r.mine + ' من ٥ — تقدر تغيّره' : 'قيّم المذكرة من ١ لـ ٥') : 'سجّل الدخول عشان تقيّم وتعلّق.'}</p>
+          ${state.session
+            ? `<div class="rate-stars" id="rateStars">${[1,2,3,4,5].map(i => `<button data-star="${i}" class="${i <= (r.mine||0) ? 'on' : ''}" aria-label="${i} من ٥">★</button>`).join('')}</div>`
+            : `<a class="btn btn-primary btn-sm" href="#/login?next=${encodeURIComponent('#/note/' + n.id)}">تسجيل الدخول</a>`}
+        </div>
+      </div>
+      <div class="comments">
+        <h3>التعليقات (${comments.length})</h3>
+        <div class="comment-list">
+          ${comments.length ? comments.map((c) => `
+            <div class="comment">
+              <div class="comment-head"><b>${esc(c.author_name || 'مستخدم')}</b><span>${esc(fmtDate(c.created_at))}</span></div>
+              <p>${esc(c.body)}</p>
+            </div>`).join('') : '<p class="muted">لسه مفيش تعليقات معتمدة على المذكرة دي.</p>'}
+        </div>
+        ${state.session ? `
+        <form class="comment-form" id="commentForm">
+          <textarea class="textarea" id="commentBody" maxlength="1200" placeholder="اكتب تعليقك… هيظهر بعد مراجعة الإدارة."></textarea>
+          <button class="btn btn-primary btn-sm" type="submit">أرسل التعليق</button>
+        </form>` : ''}
+      </div>
+    </div>`;
+
+  $$('#rateStars button').forEach((b) => b.addEventListener('click', async () => {
+    const stars = Number(b.dataset.star);
+    $$('#rateStars button').forEach((x) => x.classList.toggle('on', Number(x.dataset.star) <= stars));
+    const { error } = await sb.from('zad_ratings').upsert({ note_id: n.id, user_id: state.session.user.id, stars }, { onConflict: 'note_id,user_id' });
+    toast(error ? 'تعذّر حفظ التقييم' : 'شكرًا لتقييمك', error ? 'error' : 'ok');
+    if (!error) renderRateBlock(n);
+  }));
+
+  const cf = $('#commentForm');
+  if (cf) cf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = $('#commentBody').value.trim();
+    if (body.length < 2) { toast('اكتب تعليق أطول شوية', 'error'); return; }
+    const btn = cf.querySelector('button');
+    busy(btn, true);
+    const { error } = await sb.from('zad_comments').insert({ note_id: n.id, user_id: state.session.user.id, author_name: state.profile?.full_name || state.session.user.email || 'مستخدم', body, status: 'pending' });
+    busy(btn, false);
+    if (error) { toast('تعذّر إرسال التعليق', 'error'); return; }
+    $('#commentBody').value = '';
+    toast('تم إرسال تعليقك للمراجعة');
+  });
 }
 
 function requireAuth(nextHash) {
@@ -750,9 +835,12 @@ async function viewAdmin(params) {
   }
   const tab = params.get('tab') || 'pending';
   viewLoading();
-  let notes = [], users = [], messages = [];
+  let notes = [], users = [], messages = [], comments = [];
   try {
-    if (tab === 'messages') {
+    if (tab === 'comments') {
+      const { data } = await sb.from('zad_comments').select('*').order('created_at', { ascending: false }).limit(200);
+      comments = data || [];
+    } else if (tab === 'messages') {
       const { data } = await sb.from('zad_messages').select('*').order('created_at', { ascending: false }).limit(200);
       messages = data || [];
     } else if (tab === 'users') {
@@ -784,10 +872,11 @@ async function viewAdmin(params) {
             <button data-tab="rejected" class="${tab === 'rejected' ? 'active' : ''}">المرفوضة</button>
             <button data-tab="all" class="${tab === 'all' ? 'active' : ''}">كل المذكرات</button>
             <button data-tab="users" class="${tab === 'users' ? 'active' : ''}">المستخدمون</button>
+            <button data-tab="comments" class="${tab === 'comments' ? 'active' : ''}">التعليقات</button>
             <button data-tab="messages" class="${tab === 'messages' ? 'active' : ''}">الرسائل</button>
           </div>
           <div class="mt-24" id="adminBody">
-            ${tab === 'messages' ? renderMessages(messages) : tab === 'users' ? renderUsers(users, notes) : renderNotesAdmin(notes, statusLabel, tab)}
+            ${tab === 'comments' ? renderCommentsAdmin(comments) : tab === 'messages' ? renderMessages(messages) : tab === 'users' ? renderUsers(users, notes) : renderNotesAdmin(notes, statusLabel, tab)}
           </div>
         </div>
       </section>`;
@@ -808,6 +897,18 @@ async function viewAdmin(params) {
       const { error } = await sb.from('zad_notes').delete().eq('id', b.dataset.delnote);
       if (error) { toast('تعذّر الحذف', 'error'); return; }
       toast('تم حذف المذكرة');
+      viewAdmin(params);
+    }));
+    $$('[data-cmod]').forEach((b) => b.addEventListener('click', async () => {
+      const { error } = await sb.from('zad_comments').update({ status: b.dataset.val }).eq('id', b.dataset.cmod);
+      if (error) { toast('تعذّر التحديث', 'error'); return; }
+      toast('تم تحديث التعليق');
+      viewAdmin(params);
+    }));
+    $$('[data-cdel]').forEach((b) => b.addEventListener('click', async () => {
+      const { error } = await sb.from('zad_comments').delete().eq('id', b.dataset.cdel);
+      if (error) { toast('تعذّر الحذف', 'error'); return; }
+      toast('تم حذف التعليق');
       viewAdmin(params);
     }));
     $$('[data-delmsg]').forEach((b) => b.addEventListener('click', async () => {
@@ -857,6 +958,23 @@ function renderNotesAdmin(notes, statusLabel, tab) {
         ${n.status !== 'approved' ? `<button class="btn btn-ok btn-sm" data-approve="${esc(n.id)}">اعتماد</button>` : ''}
         ${n.status !== 'rejected' ? `<button class="btn btn-danger btn-sm" data-reject="${esc(n.id)}">رفض</button>` : ''}
         <button class="btn btn-quiet btn-sm" data-delnote="${esc(n.id)}">حذف</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function renderCommentsAdmin(comments) {
+  if (!comments.length) return emptyState('لا توجد تعليقات', 'ستظهر هنا تعليقات الزوار بانتظار الموافقة.');
+  return `<div class="admin-list">${comments.map((c) => `
+    <div class="admin-row">
+      <div class="info">
+        <b>${esc(c.author_name || 'مستخدم')} <span class="tag ${c.status === 'approved' ? 'tag-term' : c.status === 'rejected' ? 'tag-file' : 'tag-grade'}">${c.status === 'approved' ? 'معتمد' : c.status === 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}</span></b>
+        <small>${esc(fmtDate(c.created_at))}</small>
+        <small style="display:block; margin-top:6px; color:var(--ink-soft)">${esc(c.body)}</small>
+      </div>
+      <div class="actions">
+        ${c.status !== 'approved' ? `<button class="btn btn-ok btn-sm" data-cmod="${esc(c.id)}" data-val="approved">اعتماد</button>` : ''}
+        ${c.status !== 'rejected' ? `<button class="btn btn-quiet btn-sm" data-cmod="${esc(c.id)}" data-val="rejected">رفض</button>` : ''}
+        <button class="btn btn-danger btn-sm" data-cdel="${esc(c.id)}">حذف</button>
       </div>
     </div>`).join('')}</div>`;
 }
