@@ -84,6 +84,9 @@ const busy = (btn, on) => {
   if (on) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> لحظة…'; }
   else { btn.disabled = false; btn.innerHTML = btn.dataset.label || btn.innerHTML; }
 };
+/* المعاينة: التحميل مقفول لحد ما المالك يوافق على النشر */
+const PREVIEW_MODE = true;
+
 const noteFileUrl = (n) => {
   if (!n) return null;
   if (n.kind === 'link') return n.link_url || null;
@@ -446,16 +449,19 @@ async function viewNote(id) {
     return;
   }
   const url = noteFileUrl(n);
+  const fileUrl = PREVIEW_MODE ? null : url;
   let preview = '<div class="no-preview">لا يوجد معاينة لهذا النوع من الملفات — استخدم زر التحميل.</div>';
-  if (n.kind === 'link') {
+  if (PREVIEW_MODE) {
+    preview = `<div class="no-preview"><b>نسخة معاينة</b><p style="margin:10px 0 0">المعاينة دي لعرض شكل الموقع ومحتواه. تحميل المذكرات هيتاح بعد اعتماد النشر.</p></div>`;
+  } else if (n.kind === 'link') {
     preview = `<div class="no-preview">
       <p style="margin-bottom:16px">هذه المذكرة منشورة كرابط خارجي.</p>
       <a class="btn btn-primary" href="${esc(url)}" target="_blank" rel="noopener">فتح الرابط</a>
     </div>`;
-  } else if (url && isPdf(n)) {
-    preview = `<iframe src="${esc(url)}#view=FitH" title="معاينة المذكرة" loading="lazy"></iframe>`;
-  } else if (url && isImage(n)) {
-    preview = `<img src="${esc(url)}" alt="${esc(n.title)}" loading="lazy" />`;
+  } else if (fileUrl && isPdf(n)) {
+    preview = `<iframe src="${esc(fileUrl)}#view=FitH" title="معاينة المذكرة" loading="lazy"></iframe>`;
+  } else if (fileUrl && isImage(n)) {
+    preview = `<img src="${esc(fileUrl)}" alt="${esc(n.title)}" loading="lazy" />`;
   }
 
   $('#app').innerHTML = `
@@ -485,8 +491,10 @@ async function viewNote(id) {
               <div class="kv"><span>التحميلات</span><b>${num(n.downloads)}</b></div>
             </div>
             <div class="side-card">
-              ${url ? `<a class="btn btn-primary btn-block" id="openNote" href="${esc(url)}" target="_blank" rel="noopener" data-id="${esc(n.id)}">${n.kind === 'link' ? 'فتح الرابط' : 'تحميل المذكرة'}</a>` : '<p class="muted">لا يوجد ملف مرفق.</p>'}
-              <a class="btn btn-ghost btn-block mt-8" href="#/upload">ارفع مذكرة مثلها</a>
+              ${PREVIEW_MODE
+                ? '<button class="btn btn-primary btn-block" disabled title="يتاح بعد النشر">التحميل يتاح بعد النشر</button>'
+                : (url ? `<a class="btn btn-primary btn-block" id="openNote" href="${esc(url)}" target="_blank" rel="noopener" data-id="${esc(n.id)}">${n.kind === 'link' ? 'فتح الرابط' : 'تحميل المذكرة'}</a>` : '<p class="muted">لا يوجد ملف مرفق.</p>')}
+              ${PREVIEW_MODE ? '' : '<a class="btn btn-ghost btn-block mt-8" href="#/upload">ارفع مذكرة مثلها</a>'}
             </div>
           </aside>
         </div>
@@ -523,6 +531,17 @@ function requireAuth(nextHash) {
 }
 
 async function viewUpload() {
+  if (PREVIEW_MODE) {
+    $('#app').innerHTML = `<section class="section"><div class="container" style="max-width:640px">
+      <div class="form-card center">
+        <div style="width:64px;height:64px;border-radius:20px;margin:0 auto 18px;display:grid;place-items:center;background:var(--gold-soft);color:#8A6A00;font-size:1.7rem">✦</div>
+        <h2>الرفع مقفول في نسخة المعاينة</h2>
+        <p class="sub">الموقع لسه في مرحلة المراجعة. باب رفع المذكرات للأعضاء هيفتح بعد اعتماد النشر، وكل مذكرة هتتراجع قبل ما تظهر.</p>
+        <a class="btn btn-primary mt-16" href="#/browse">تصفح المذكرات المتاحة</a>
+      </div></div></section>`;
+    reveal();
+    return;
+  }
   markNav('upload');
   if (!requireAuth('#/upload')) return;
   $('#app').innerHTML = `
@@ -640,7 +659,7 @@ async function viewUpload() {
       if (kind === 'file') {
         const ext = fileExt(file.name) || 'bin';
         const safe = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const path = `${state.session.user.id}/${safe}`;
+        const path = `pending/${state.session.user.id}/${safe}`;
         const { error: upErr } = await sb.storage.from(BUCKET).upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type || undefined });
         if (upErr) throw upErr;
         filePath = path; fileName = file.name; fileSize = file.size;
