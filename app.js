@@ -625,7 +625,7 @@ function requireAuth(nextHash) {
 }
 
 async function viewUpload() {
-  if (PREVIEW_MODE) {
+  if (PREVIEW_MODE && !isAdmin()) {
     $('#app').innerHTML = `<section class="section"><div class="container" style="max-width:640px">
       <div class="form-card center">
         <div style="width:64px;height:64px;border-radius:20px;margin:0 auto 18px;display:grid;place-items:center;background:var(--gold-soft);color:#8A6A00;font-size:1.7rem">✦</div>
@@ -801,7 +801,7 @@ async function viewMy() {
     notes = data || [];
   } catch (err) { console.error(err); }
 
-  const statusLabel = { pending: 'قيد المراجعة', approved: 'منشورة', rejected: 'مرفوضة' };
+  const statusLabel = { pending: 'قيد المراجعة', approved: 'منشورة', rejected: 'مرفوضة', hidden: 'مخفية' };
   $('#app').innerHTML = `
     <section class="section">
       <div class="container">
@@ -867,7 +867,7 @@ async function viewAdmin(params) {
     const { count: pendingCount } = await sb.from('zad_notes').select('id', { count: 'exact', head: true }).eq('status', 'pending');
     $('#pendingBadge') && ($('#pendingBadge').textContent = pendingCount ?? '');
 
-    const statusLabel = { pending: 'قيد المراجعة', approved: 'منشورة', rejected: 'مرفوضة' };
+    const statusLabel = { pending: 'قيد المراجعة', approved: 'منشورة', rejected: 'مرفوضة', hidden: 'مخفية' };
     $('#app').innerHTML = `
       <section class="section">
         <div class="container">
@@ -901,6 +901,23 @@ async function viewAdmin(params) {
     }));
 
     $$('[data-reject]').forEach((b) => b.addEventListener('click', () => openRejectModal(b.dataset.reject)));
+
+    $$('[data-hidenote]').forEach((b) => b.addEventListener('click', async () => {
+      const { error } = await sb.from('zad_notes').update({ status: 'hidden' }).eq('id', b.dataset.hidenote);
+      if (error) { toast('تعذّر الإخفاء', 'error'); return; }
+      toast('تم إخفاء المذكرة');
+      viewAdmin(params);
+    }));
+    $$('[data-shownote]').forEach((b) => b.addEventListener('click', async () => {
+      const { error } = await sb.from('zad_notes').update({ status: 'approved', reviewed_at: new Date().toISOString() }).eq('id', b.dataset.shownote);
+      if (error) { toast('تعذّر الإظهار', 'error'); return; }
+      toast('تم إظهار المذكرة');
+      viewAdmin(params);
+    }));
+    $$('[data-editnote]').forEach((b) => b.addEventListener('click', () => {
+      const note = notes.find((x) => x.id === b.dataset.editnote);
+      if (note) openEditModal(note);
+    }));
     $$('[data-delnote]').forEach((b) => b.addEventListener('click', async () => {
       if (!confirm('حذف المذكرة نهائيًا؟')) return;
       const { error } = await sb.from('zad_notes').delete().eq('id', b.dataset.delnote);
@@ -966,6 +983,10 @@ function renderNotesAdmin(notes, statusLabel, tab) {
         <a class="btn btn-ghost btn-sm" href="#/note/${esc(n.id)}" target="_blank" rel="noopener">معاينة</a>
         ${n.status !== 'approved' ? `<button class="btn btn-ok btn-sm" data-approve="${esc(n.id)}">اعتماد</button>` : ''}
         ${n.status !== 'rejected' ? `<button class="btn btn-danger btn-sm" data-reject="${esc(n.id)}">رفض</button>` : ''}
+        <button class="btn btn-quiet btn-sm" data-editnote="${esc(n.id)}">تعديل</button>
+        ${n.status === 'hidden'
+          ? `<button class="btn btn-ok btn-sm" data-shownote="${esc(n.id)}">إظهار</button>`
+          : `<button class="btn btn-quiet btn-sm" data-hidenote="${esc(n.id)}">إخفاء</button>`}
         <button class="btn btn-quiet btn-sm" data-delnote="${esc(n.id)}">حذف</button>
       </div>
     </div>`).join('')}</div>`;
@@ -1017,6 +1038,43 @@ function renderUsers(users) {
         <button class="btn ${u.is_blocked ? 'btn-ok' : 'btn-danger'} btn-sm" data-block="${esc(u.id)}" data-val="${u.is_blocked ? '0' : '1'}">${u.is_blocked ? 'تفعيل' : 'إيقاف'}</button>
       </div>
     </div>`).join('')}</div>`;
+}
+
+function openEditModal(n) {
+  const root = $('#modalRoot');
+  root.hidden = false;
+  root.innerHTML = `
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3>تعديل المذكرة</h3>
+      <div class="field"><label>العنوان</label><input class="input" id="edTitle" value="${esc(n.title)}" /></div>
+      <div class="field"><label>الوصف</label><textarea class="textarea" id="edDesc">${esc(n.description || '')}</textarea></div>
+      <div class="field-row">
+        <div class="field"><label>المادة</label><input class="input" id="edSubject" value="${esc(n.subject)}" /></div>
+        <div class="field"><label>الصف</label><input class="input" id="edGrade" value="${esc(n.grade)}" /></div>
+      </div>
+      <div class="field"><label>الترم</label><input class="input" id="edTerm" value="${esc(n.term || '')}" /></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="edSave">حفظ</button>
+        <button class="btn btn-quiet" id="edCancel">إلغاء</button>
+      </div>
+    </div>`;
+  const close = () => { root.hidden = true; root.innerHTML = ''; };
+  $('#edCancel').addEventListener('click', close);
+  root.addEventListener('click', (e) => { if (e.target === root) close(); });
+  $('#edSave').addEventListener('click', async (e) => {
+    const title = $('#edTitle').value.trim();
+    const subject = $('#edSubject').value.trim();
+    const grade = $('#edGrade').value.trim();
+    if (!title || !subject || !grade) { toast('العنوان والمادة والصف مطلوبين', 'error'); return; }
+    busy(e.currentTarget, true);
+    const { error } = await sb.from('zad_notes').update({
+      title, description: $('#edDesc').value.trim(), subject, grade, term: $('#edTerm').value.trim()
+    }).eq('id', n.id);
+    if (error) { toast('تعذّر الحفظ', 'error'); busy(e.currentTarget, false); return; }
+    close();
+    toast('تم حفظ التعديلات');
+    viewAdmin(new URLSearchParams(location.hash.split('?')[1] || ''));
+  });
 }
 
 function openRejectModal(noteId) {
