@@ -564,7 +564,7 @@ main{min-height:60vh}
   .gb-label{min-width:46px; font-size:.7rem}
   .gb-chip{font-size:.76rem; padding:5px 10px}
 }
-body:not([data-route="home"]) .grades-bar{display:none}
+body[data-route="admin"] .grades-bar{display:none}
 
 /* grade page subject chips */
 .subj-row{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px}
