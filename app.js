@@ -495,7 +495,9 @@ async function viewNote(id) {
       <a class="btn btn-primary" href="${esc(url)}" target="_blank" rel="noopener">فتح الرابط</a>
     </div>`;
   } else if (fileUrl && isPdf(n)) {
-    preview = `<iframe src="${esc(fileUrl)}#view=FitH" title="معاينة المذكرة" loading="lazy"></iframe>`;
+    preview = window.innerWidth > 900
+      ? `<iframe src="${esc(fileUrl)}#view=FitH" title="معاينة المذكرة" loading="lazy"></iframe>`
+      : `<div class="pdf-card"><span class="pdf-ico">PDF</span><b>${esc(n.title)}</b><p>المذكرة جاهزة للتحميل — دوس على الزر تحت.</p><a class="btn btn-primary" href="${esc(fileUrl)}" target="_blank" rel="noopener">فتح المذكرة</a></div>`;
   } else if (fileUrl && isImage(n)) {
     preview = `<img src="${esc(fileUrl)}" alt="${esc(n.title)}" loading="lazy" />`;
   }
