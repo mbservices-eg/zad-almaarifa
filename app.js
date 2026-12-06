@@ -20,7 +20,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 const SUBJECTS = [
-  'اللغة العربية', 'اللغة الإنجليزية', 'الرياضيات', 'العلوم', 'الدراسات الاجتماعية',
+  'اللغة العربية', 'اللغة الإنجليزية', 'الرياضيات', 'العلوم', 'الدراسات الاجتماعية', 'التاريخ',
   'التربية الدينية الإسلامية', 'التربية الدينية المسيحية', 'الحاسب الآلي', 'تكنولوجيا المعلومات',
   'المهارات المهنية', 'اللغة الفرنسية', 'اللغة الألمانية', 'الفيزياء', 'الكيمياء', 'الأحياء',
   'الجيولوجيا', 'Mathematics', 'Science', 'High Level English', 'كل المواد'
@@ -56,7 +56,7 @@ const STAGE_MAP = {
 
 const SUBJECT_ICON = {
   'اللغة العربية': 'ع', 'اللغة الإنجليزية': 'E', 'الرياضيات': '∑', 'العلوم': '⚗',
-  'الدراسات الاجتماعية': '🌍', 'التربية الدينية': '☾', 'الحاسب الآلي': '⌘',
+  'الدراسات الاجتماعية': '🌍', 'التاريخ': '🏛', 'التربية الدينية': '☾', 'الحاسب الآلي': '⌘',
   'اللغة الفرنسية': 'F', 'الفيزياء': '⚛', 'الكيمياء': '⚗', 'الأحياء': '🌿',
   'الجيولوجيا': '⛰', 'الرياضيات التطبيقية': 'π', 'مهارات وأخرى': '✦'
 };
@@ -474,6 +474,12 @@ async function viewGrade(grade) {
   reveal();
 }
 
+const noteDownloadName = (n) => {
+  const base = String(n.title || 'مذكرة').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'مذكرة';
+  const ext = (fileExt(n.file_name || n.file_path || '') || 'pdf').toLowerCase();
+  return base + '.' + ext;
+};
+
 async function viewNote(id) {
   markNav('browse');
   viewLoading();
@@ -542,7 +548,25 @@ async function viewNote(id) {
     <section class="section-tight"><div class="container" id="relatedWrap"></div></section>`;
 
   const openBtn = $('#openNote');
-  if (openBtn) openBtn.addEventListener('click', () => { sb.rpc('zad_download', { note_id: n.id }).then(() => {}, () => {}); });
+  if (openBtn) openBtn.addEventListener('click', async (ev) => {
+    sb.rpc('zad_download', { note_id: n.id }).then(() => {}, () => {});
+    if (n.kind === 'link' || !url) return;
+    ev.preventDefault();
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('dl');
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = noteDownloadName(n);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) {
+      window.open(url, '_blank', 'noopener');
+    }
+  });
 
   try {
     if (!sessionStorage.getItem('zad_view_' + n.id)) {
