@@ -585,3 +585,15 @@ body[data-route="admin"] .grades-bar{display:none}
 }
 .stage-banner b{font-weight:700}
 .stage-banner a{margin-inline-start:auto; font-size:.82rem; color:#8A6B14; border-bottom:1px dashed rgba(201,162,39,.6)}
+
+/* pdf card on small screens */
+.pdf-card{
+  display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+  padding:28px 18px; border-radius:18px; background:#fff; border:1px solid rgba(14,92,69,.14);
+}
+.pdf-card b{font-size:1.05rem; color:#0B4A37}
+.pdf-card p{font-size:.88rem; color:#6B7A73}
+.pdf-ico{
+  display:inline-flex; align-items:center; justify-content:center; width:54px; height:54px;
+  border-radius:14px; background:rgba(201,162,39,.16); color:#8A6B14; font-weight:800; font-size:.8rem;
+}
