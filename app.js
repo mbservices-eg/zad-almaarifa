@@ -527,6 +527,13 @@ async function viewNote(id) {
 }
 
 /* ---------- ratings & comments ---------- */
+async function loadComments(noteId) {
+  try {
+    const { data } = await sb.from('zad_comments').select('*').eq('note_id', noteId).eq('status', 'approved').order('created_at', { ascending: false }).limit(50);
+    return data || [];
+  } catch { return []; }
+}
+
 async function loadRatings(noteId) {
   const out = { avg: 0, count: 0, mine: 0 };
   try {
