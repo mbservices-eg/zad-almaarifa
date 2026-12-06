@@ -13,30 +13,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=8" />
+<link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
 <a class="skip" href="#app">تخطَّ إلى المحتوى</a>
 
-<div class="topbar" id="topbar">
-  <nav class="topbar-inner" aria-label="أقسام المنصة">
-    <a class="tb-chip tb-all" href="#/browse">كل المذكرات</a>
-    <span class="tb-sep" aria-hidden="true"></span>
-    <a class="tb-chip" href="#/browse?stage=kg">كي جي</a>
-    <a class="tb-chip" href="#/browse?stage=primary">ابتدائي</a>
-    <a class="tb-chip" href="#/browse?stage=prep">إعدادي</a>
-    <a class="tb-chip" href="#/browse?stage=secondary">ثانوي</a>
-    <a class="tb-chip" href="#/browse?stage=foundation">تأسيس</a>
-    <span class="tb-sep" aria-hidden="true"></span>
-    <a class="tb-chip" href="#/browse?subject=%D8%A7%D9%84%D9%84%D8%BA%D8%A9%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9">عربي</a>
-    <a class="tb-chip" href="#/browse?subject=%D8%A7%D9%84%D9%84%D8%BA%D8%A9%20%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9">إنجليزي</a>
-    <a class="tb-chip" href="#/browse?subject=%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%D8%A7%D8%AA">رياضيات</a>
-    <a class="tb-chip" href="#/browse?subject=%D8%A7%D9%84%D8%B9%D9%84%D9%88%D9%85">علوم</a>
-    <a class="tb-chip" href="#/browse?subject=%D8%A7%D9%84%D8%AF%D8%B1%D8%A7%D8%B3%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A%D8%A9">دراسات</a>
-    <a class="tb-chip" href="#/browse?subject=%D8%A7%D9%84%D8%AA%D8%B1%D8%A8%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9">دين</a>
-    <a class="tb-chip" href="#/browse?subject=%D8%A7%D9%84%D8%AD%D8%A7%D8%B3%D8%A8%20%D8%A7%D9%84%D8%A2%D9%84%D9%8A">حاسب</a>
-  </nav>
-</div>
+<section class="grades-bar" id="gradesBar" aria-label="الصفوف">
+  <div class="gb-inner">
+    <div class="gb-row"><span class="gb-label">كي جي</span><div class="gb-scroll"><a class="gb-chip" href="#/grade/%D9%83%D9%8A%20%D8%AC%D9%8A%201">كي جي ١</a><a class="gb-chip" href="#/grade/%D9%83%D9%8A%20%D8%AC%D9%8A%202">كي جي ٢</a></div></div>
+    <div class="gb-row"><span class="gb-label">ابتدائي</span><div class="gb-scroll"><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%20%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A">أولى ابتدائي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%20%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A">تانية ابتدائي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%20%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A">تالتة ابتدائي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%B1%D8%A7%D8%A8%D8%B9%20%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A">رابعة ابتدائي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3%20%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A">خامسة ابتدائي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3%20%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A">سادسة ابتدائي</a></div></div>
+    <div class="gb-row"><span class="gb-label">إعدادي</span><div class="gb-scroll"><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%20%D8%A7%D9%84%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A">أولى إعدادي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A">تانية إعدادي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%20%D8%A7%D9%84%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A">تالتة إعدادي</a></div></div>
+    <div class="gb-row"><span class="gb-label">ثانوي</span><div class="gb-scroll"><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%88%D9%8A">أولى ثانوي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%88%D9%8A">تانية ثانوي</a><a class="gb-chip" href="#/grade/%D8%A7%D9%84%D8%B5%D9%81%20%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%88%D9%8A">تالتة ثانوي</a></div></div>
+  </div>
+</section>
 
 <header class="site-header" id="siteHeader">
   <div class="header-inner">
@@ -111,6 +100,6 @@
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 <div class="modal-root" id="modalRoot" hidden></div>
 
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>
