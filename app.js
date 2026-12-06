@@ -452,6 +452,28 @@ async function viewBrowse(params) {
   reveal();
 }
 
+
+async function viewGrade(grade) {
+  markNav('browse');
+  viewLoading();
+  let notes = [];
+  try { notes = await fetchNotes({ grade, limit: 60 }); }
+  catch (err) { console.error(err); }
+  const subjects = [...new Set(notes.map((n) => n.subject))];
+  $('#app').innerHTML = `
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div><span class="eyebrow">الصفوف</span><h2>${esc(grade)}</h2><p>اختر المادة اللي عايزها، أو شوف كل مذكرات الصف.</p></div>
+        </div>
+        ${subjects.length ? `<div class="subj-row">${subjects.map((s) => `<a class="subj-chip" href="#/browse?grade=${encodeURIComponent(grade)}&subject=${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div>` : ''}
+        <div class="results-meta"><span>${notes.length ? `${num(notes.length)} مذكرة في ${esc(grade)}` : 'لا مذكرات بعد'}</span></div>
+        <div class="grid grid-3">${notes.length ? notes.map(noteCard).join('') : emptyState('لا توجد مذكرات لهذا الصف بعد', 'جرّب صفًا آخر أو تصفّح كل المكتبة.', '<a class="btn btn-ghost btn-sm" href="#/browse">كل المذكرات</a>')}</div>
+      </div>
+    </section>`;
+  reveal();
+}
+
 async function viewNote(id) {
   markNav('browse');
   viewLoading();
@@ -1315,9 +1337,11 @@ async function route() {
   $('#mainNav')?.classList.remove('open');
   $('#menuBtn')?.setAttribute('aria-expanded', 'false');
   window.scrollTo({ top: 0 });
+  document.body.dataset.route = (!parts.length || !['browse','note','upload','my','admin','teacher','page','login','signup','grade'].includes(parts[0])) ? 'home' : parts[0];
   if (!parts.length) return viewHome();
   switch (parts[0]) {
     case 'browse': return viewBrowse(params);
+    case 'grade': return viewGrade(decodeURIComponent(parts[1] || ''));
     case 'note': return viewNote(parts[1]);
     case 'upload': return viewUpload();
     case 'my': return viewMy();
@@ -1333,8 +1357,7 @@ async function route() {
 /* ---------- boot ---------- */
 (async function boot() {
   $('#year').textContent = new Date().getFullYear();
-  const tbInner = document.querySelector('.topbar-inner');
-  if (tbInner) tbInner.scrollLeft = 0;
+  document.querySelectorAll('.gb-scroll').forEach((el) => { el.scrollLeft = 0; });
   const header = $('#siteHeader');
   window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
   $('#menuBtn').addEventListener('click', () => {
