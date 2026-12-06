@@ -94,7 +94,7 @@ const busy = (btn, on) => {
   else { btn.disabled = false; btn.innerHTML = btn.dataset.label || btn.innerHTML; }
 };
 /* المعاينة: التحميل مقفول لحد ما المالك يوافق على النشر */
-const PREVIEW_MODE = true;
+const PREVIEW_MODE = false;
 
 const noteFileUrl = (n) => {
   if (!n) return null;
