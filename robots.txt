@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://mbservices-eg.github.io/zad-almaarifa/sitemap.xml
