@@ -529,6 +529,7 @@ async function viewNote(id) {
               <h3>تفاصيل المذكرة</h3>
               <div class="kv"><span>أضافها</span><b><a href="#/teacher/${encodeURIComponent(n.uploader_name || 'فريق زاد المعرفة')}">${esc(n.uploader_name || 'فريق زاد المعرفة')}</a></b></div>
               ${n.source_url ? `<div class="kv"><span>المصدر</span><b><a href="${esc(n.source_url)}" target="_blank" rel="noopener">${esc(n.source_name || 'الرابط الأصلي')}</a></b></div>` : ''}
+              ${n.license_url ? `<div class="kv"><span>الترخيص</span><b><a href="${esc(n.license_url)}" target="_blank" rel="noopener">${esc(n.license_name || 'عرض الترخيص')}</a></b></div>` : ''}
               ${n.term ? `<div class="kv"><span>الترم</span><b>${esc(n.term)}</b></div>` : ''}
               <div class="kv"><span>تاريخ النشر</span><b>${esc(fmtDate(n.reviewed_at || n.created_at))}</b></div>
               ${n.file_size ? `<div class="kv"><span>حجم الملف</span><b>${esc(fmtSize(n.file_size))}</b></div>` : ''}
