@@ -528,6 +528,7 @@ async function viewNote(id) {
             <div class="side-card">
               <h3>تفاصيل المذكرة</h3>
               <div class="kv"><span>أضافها</span><b><a href="#/teacher/${encodeURIComponent(n.uploader_name || 'فريق زاد المعرفة')}">${esc(n.uploader_name || 'فريق زاد المعرفة')}</a></b></div>
+              ${n.source_url ? `<div class="kv"><span>المصدر</span><b><a href="${esc(n.source_url)}" target="_blank" rel="noopener">${esc(n.source_name || 'الرابط الأصلي')}</a></b></div>` : ''}
               ${n.term ? `<div class="kv"><span>الترم</span><b>${esc(n.term)}</b></div>` : ''}
               <div class="kv"><span>تاريخ النشر</span><b>${esc(fmtDate(n.reviewed_at || n.created_at))}</b></div>
               ${n.file_size ? `<div class="kv"><span>حجم الملف</span><b>${esc(fmtSize(n.file_size))}</b></div>` : ''}
@@ -754,6 +755,14 @@ async function viewUpload() {
               <label for="term">الترم</label>
               <select class="select" id="term" name="term" required><option value="">اختر الترم</option>${options(TERMS, '')}</select>
             </div>
+            <div class="field">
+              <label for="srcName">اسم المصدر (اختياري)</label>
+              <input class="input" id="srcName" name="source_name" maxlength="80" placeholder="لو المذكرة مش من إعدادك" />
+            </div>
+            <div class="field">
+              <label for="srcUrl">لينك المصدر (اختياري)</label>
+              <input class="input" id="srcUrl" name="source_url" type="url" dir="ltr" placeholder="https://" />
+            </div>
             <div class="full">
               <button class="btn btn-primary btn-lg btn-block" type="submit" id="submitNote">إرسال للمراجعة</button>
               <p class="hint mt-8" style="text-align:center">بإرسالك المذكرة تقرّ بأنها من عملك أو مسموح بنشرها مجانًا.</p>
@@ -829,6 +838,8 @@ async function viewUpload() {
         link_url: kind === 'link' ? linkUrl : null,
         uploader_id: state.session.user.id,
         uploader_name: state.profile?.full_name || state.session.user.email || '',
+        source_name: ($('#srcName') && $('#srcName').value.trim()) || null,
+        source_url: ($('#srcUrl') && $('#srcUrl').value.trim()) || null,
         status: 'pending'
       });
       if (error) throw error;
