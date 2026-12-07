@@ -108,6 +108,8 @@ const fileExt = (name) => String(name || '').split('.').pop().toLowerCase();
 const isImage = (n) => n.kind === 'file' && ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(fileExt(n.file_name || n.file_path));
 const isPdf = (n) => n.kind === 'file' && (fileExt(n.file_name || n.file_path) === 'pdf' || /\.pdf($|\?)/i.test(n.file_path || ''));
 
+const PAGE_SIZE = 24;
+
 /* ---------- data ---------- */
 async function loadSession() {
   const { data } = await sb.auth.getSession();
@@ -131,19 +133,29 @@ async function fetchStats() {
 function sanitizeSearch(q) {
   return String(q || '').replace(/[,()*%\\]/g, ' ').trim();
 }
-async function fetchNotes(opts = {}) {
-  const { q = '', subject = '', grade = '', term = '', stage = '', sort = 'new', limit = 60 } = opts;
-  let query = sb.from('zad_notes').select('*').eq('status', 'approved');
+function notesQuery(opts = {}, withCount = false) {
+  const { q = '', subject = '', grade = '', term = '', stage = '', sort = 'new' } = opts;
+  let query = withCount
+    ? sb.from('zad_notes').select('*', { count: 'exact' }).eq('status', 'approved')
+    : sb.from('zad_notes').select('*').eq('status', 'approved');
   if (subject) query = query.eq('subject', subject);
   if (grade) query = query.eq('grade', grade);
   if (!grade && stage && STAGE_MAP[stage]) query = query.in('grade', STAGE_MAP[stage].grades);
   if (term) query = query.eq('term', term);
   const s = sanitizeSearch(q);
   if (s) query = query.or(`title.ilike.%${s}%,description.ilike.%${s}%`);
-  query = sort === 'views' ? query.order('views', { ascending: false }) : query.order('created_at', { ascending: false });
-  const { data, error } = await query.limit(limit);
+  return sort === 'views' ? query.order('views', { ascending: false }) : query.order('created_at', { ascending: false });
+}
+async function fetchNotes(opts = {}) {
+  const { limit = 60, from = 0 } = opts;
+  const { data, error } = await notesQuery(opts).range(from, from + limit - 1);
   if (error) throw error;
   return data || [];
+}
+async function countNotes(opts = {}) {
+  const { count, error } = await notesQuery(opts, true).range(0, 0);
+  if (error) throw error;
+  return count || 0;
 }
 async function fetchNote(id) {
   const { data, error } = await sb.from('zad_notes').select('*').eq('id', id).maybeSingle();
@@ -439,15 +451,46 @@ async function viewBrowse(params) {
     location.hash = '#/browse' + (p.toString() ? '?' + p.toString() : '');
   });
 
+  const opts = { q, subject, grade, term, stage, sort };
+  const grid = $('#browseGrid');
+  const moreWrap = document.createElement('div');
+  moreWrap.className = 'mt-16';
+  moreWrap.id = 'browseMoreWrap';
+  moreWrap.style.textAlign = 'center';
+  grid.insertAdjacentElement('afterend', moreWrap);
+  let loaded = 0;
+  let total = 0;
+  const drawMore = () => {
+    moreWrap.innerHTML = loaded < total ? '<button class="btn btn-ghost" id="moreNotes">مزيد من المذكرات</button>' : '';
+    const b = $('#moreNotes');
+    if (b) b.addEventListener('click', async () => {
+      b.disabled = true;
+      b.textContent = 'بيحمّل…';
+      try {
+        const rows = await fetchNotes({ ...opts, from: loaded, limit: PAGE_SIZE });
+        grid.insertAdjacentHTML('beforeend', rows.map(noteCard).join(''));
+        loaded += rows.length;
+        $('#resultCount').textContent = `عرض ${num(loaded)} من ${num(total)} مذكرة`;
+      } catch (err) { console.error(err); }
+      drawMore();
+      reveal();
+    });
+  };
   try {
-    const notes = await fetchNotes({ q, subject, grade, term, stage, sort, limit: 60 });
-    $('#resultCount').textContent = notes.length ? `${num(notes.length)} مذكرة` : 'لا نتائج';
-    $('#browseGrid').innerHTML = notes.length
-      ? notes.map(noteCard).join('')
-      : emptyState('لا توجد نتائج مطابقة', 'جرّب كلمة بحث أخرى أو أزل بعض الفلاتر.', '<a class="btn btn-ghost btn-sm" href="#/browse">إزالة الفلاتر</a>');
+    total = await countNotes(opts);
+    if (!total) {
+      $('#resultCount').textContent = 'لا نتائج';
+      grid.innerHTML = emptyState('لا توجد نتائج مطابقة', 'جرّب كلمة بحث أخرى أو أزل بعض الفلاتر.', '<a class="btn btn-ghost btn-sm" href="#/browse">إزالة الفلاتر</a>');
+    } else {
+      const rows = await fetchNotes({ ...opts, from: 0, limit: PAGE_SIZE });
+      grid.innerHTML = rows.map(noteCard).join('');
+      loaded = rows.length;
+      $('#resultCount').textContent = `عرض ${num(loaded)} من ${num(total)} مذكرة`;
+      drawMore();
+    }
   } catch (err) {
     console.error(err);
-    $('#browseGrid').innerHTML = emptyState('تعذّر تحميل النتائج', 'حاول مرة أخرى بعد قليل.');
+    grid.innerHTML = emptyState('تعذّر تحميل النتائج', 'حاول مرة أخرى بعد قليل.');
   }
   reveal();
 }
@@ -457,9 +500,15 @@ async function viewGrade(grade) {
   markNav('browse');
   viewLoading();
   let notes = [];
-  try { notes = await fetchNotes({ grade, limit: 60 }); }
-  catch (err) { console.error(err); }
-  const subjects = [...new Set(notes.map((n) => n.subject))];
+  let total = 0;
+  let subjects = [];
+  try {
+    const both = await Promise.all([fetchNotes({ grade, limit: PAGE_SIZE }), countNotes({ grade })]);
+    notes = both[0];
+    total = both[1];
+    const { data: subjRows } = await sb.from('zad_notes').select('subject').eq('status', 'approved').eq('grade', grade).limit(1000);
+    subjects = [...new Set((subjRows || []).map((r) => r.subject))];
+  } catch (err) { console.error(err); }
   $('#app').innerHTML = `
     <section class="section">
       <div class="container">
@@ -467,10 +516,30 @@ async function viewGrade(grade) {
           <div><span class="eyebrow">الصفوف</span><h2>${esc(grade)}</h2><p>اختر المادة اللي عايزها، أو شوف كل مذكرات الصف.</p></div>
         </div>
         ${subjects.length ? `<div class="subj-row">${subjects.map((s) => `<a class="subj-chip" href="#/browse?grade=${encodeURIComponent(grade)}&subject=${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div>` : ''}
-        <div class="results-meta"><span>${notes.length ? `${num(notes.length)} مذكرة في ${esc(grade)}` : 'لا مذكرات بعد'}</span></div>
-        <div class="grid grid-3">${notes.length ? notes.map(noteCard).join('') : emptyState('لا توجد مذكرات لهذا الصف بعد', 'جرّب صفًا آخر أو تصفّح كل المكتبة.', '<a class="btn btn-ghost btn-sm" href="#/browse">كل المذكرات</a>')}</div>
+        <div class="results-meta"><span id="gradeCount">${total ? `عرض ${num(notes.length)} من ${num(total)} مذكرة في ${esc(grade)}` : 'لا مذكرات بعد'}</span></div>
+        <div class="grid grid-3" id="gradeGrid">${notes.length ? notes.map(noteCard).join('') : emptyState('لا توجد مذكرات لهذا الصف بعد', 'جرّب صفًا آخر أو تصفّح كل المكتبة.', '<a class="btn btn-ghost btn-sm" href="#/browse">كل المذكرات</a>')}</div>
+        <div class="mt-16" id="gradeMoreWrap" style="text-align:center"></div>
       </div>
     </section>`;
+  let loaded = notes.length;
+  const moreWrap = $('#gradeMoreWrap');
+  const drawMore = () => {
+    moreWrap.innerHTML = loaded < total ? '<button class="btn btn-ghost" id="moreGrade">مزيد من المذكرات</button>' : '';
+    const b = $('#moreGrade');
+    if (b) b.addEventListener('click', async () => {
+      b.disabled = true;
+      b.textContent = 'بيحمّل…';
+      try {
+        const rows = await fetchNotes({ grade, from: loaded, limit: PAGE_SIZE });
+        $('#gradeGrid').insertAdjacentHTML('beforeend', rows.map(noteCard).join(''));
+        loaded += rows.length;
+        $('#gradeCount').textContent = `عرض ${num(loaded)} من ${num(total)} مذكرة في ${grade}`;
+      } catch (err) { console.error(err); }
+      drawMore();
+      reveal();
+    });
+  };
+  drawMore();
   reveal();
 }
 
